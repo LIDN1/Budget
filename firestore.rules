@@ -1,0 +1,119 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: accounts
+    // Document ID: accountId
+    // Fields:
+    //   - userId: string (required) - Owner of the account
+    //   - name: string (required, 1-100 chars) - Account name
+    //   - type: string (required, enum: checking, savings, credit_card)
+    //   - balance: number (required)
+    //   - currency: string (required, 3 chars)
+    //   - bankName: string (required, 1-100 chars)
+    //   - limit: number (optional) - For credit cards
+    //   - dueDate: string (optional, ISO 8601) - For credit cards
+    //
+    // Collection: transactions
+    // Document ID: transactionId
+    // Fields:
+    //   - userId: string (required) - Owner of the transaction
+    //   - accountId: string (required) - Reference to account
+    //   - amount: number (required)
+    //   - type: string (required, enum: income, expense)
+    //   - category: string (required, 1-50 chars)
+    //   - description: string (required, 1-200 chars)
+    //   - date: string (required, ISO 8601)
+    //
+    // Collection: transferRules
+    // Document ID: ruleId
+    // Fields:
+    //   - userId: string (required)
+    //   - sourceAccountId: string (required)
+    //   - destinationAccountId: string (required)
+    //   - triggerAmount: number (required)
+    //   - transferAmount: number (required)
+    //   - active: bool (required)
+    //   - description: string (required)
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string && dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    // Domain Validators
+    function isValidAccount(data) {
+      return data.userId is string &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.type in ['checking', 'savings', 'credit_card'] &&
+             data.balance is number &&
+             data.currency is string && data.currency.size() == 3 &&
+             data.bankName is string && data.bankName.size() > 0 && data.bankName.size() <= 100;
+    }
+
+    function isValidTransaction(data) {
+      return data.userId is string &&
+             data.accountId is string &&
+             data.amount is number &&
+             data.type in ['income', 'expense'] &&
+             data.category is string && data.category.size() > 0 && data.category.size() <= 50 &&
+             data.description is string && data.description.size() > 0 && data.description.size() <= 200 &&
+             isValidDateString(data.date);
+    }
+
+    function isValidTransferRule(data) {
+      return data.userId is string &&
+             data.sourceAccountId is string &&
+             data.destinationAccountId is string &&
+             data.triggerAmount is number &&
+             data.transferAmount is number &&
+             data.active is bool &&
+             data.description is string;
+    }
+
+    // Rules
+    match /accounts/{accountId} {
+      allow read: if isOwner(resource.data.userId);
+      allow create: if isOwner(request.resource.data.userId) && isValidAccount(request.resource.data);
+      allow update: if isOwner(resource.data.userId) && isOwner(request.resource.data.userId) && isValidAccount(request.resource.data);
+      allow delete: if isOwner(resource.data.userId);
+    }
+
+    match /transactions/{transactionId} {
+      allow read: if isOwner(resource.data.userId);
+      allow create: if isOwner(request.resource.data.userId) && isValidTransaction(request.resource.data);
+      allow update: if isOwner(resource.data.userId) && isOwner(request.resource.data.userId) && isValidTransaction(request.resource.data);
+      allow delete: if isOwner(resource.data.userId);
+    }
+
+    match /transferRules/{ruleId} {
+      allow read: if isOwner(resource.data.userId);
+      allow create: if isOwner(request.resource.data.userId) && isValidTransferRule(request.resource.data);
+      allow update: if isOwner(resource.data.userId) && isOwner(request.resource.data.userId) && isValidTransferRule(request.resource.data);
+      allow delete: if isOwner(resource.data.userId);
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidEmail(request.resource.data.email);
+      allow update: if isOwner(userId) && isValidEmail(request.resource.data.email);
+    }
+  }
+}

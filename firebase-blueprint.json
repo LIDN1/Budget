@@ -1,0 +1,69 @@
+{
+  "entities": {
+    "Account": {
+      "title": "Account",
+      "description": "User bank account or credit card",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "name": { "type": "string", "description": "Account name (e.g. Maaş Hesabı)" },
+        "type": { "type": "string", "enum": ["checking", "savings", "credit_card"] },
+        "balance": { "type": "number" },
+        "currency": { "type": "string", "default": "TRY" },
+        "bankName": { "type": "string" },
+        "accountNumber": { "type": "string" },
+        "limit": { "type": "number", "description": "Credit limit for credit cards" },
+        "dueDate": { "type": "string", "description": "Due date for credit card payments" }
+      },
+      "required": ["userId", "name", "type", "balance"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Bank transaction",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "accountId": { "type": "string" },
+        "amount": { "type": "number" },
+        "type": { "type": "string", "enum": ["income", "expense"] },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "merchant": { "type": "string" }
+      },
+      "required": ["userId", "accountId", "amount", "type", "date"]
+    },
+    "TransferRule": {
+      "title": "TransferRule",
+      "description": "Automatic money transfer rule",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "sourceAccountId": { "type": "string" },
+        "destinationAccountId": { "type": "string" },
+        "triggerAmount": { "type": "number", "description": "Trigger if incoming amount is greater than this" },
+        "transferAmount": { "type": "number", "description": "Amount to transfer (or percentage if we add that logic)" },
+        "active": { "type": "boolean" },
+        "description": { "type": "string" }
+      },
+      "required": ["userId", "sourceAccountId", "destinationAccountId", "active"]
+    }
+  },
+  "firestore": {
+    "/accounts/{accountId}": {
+      "schema": "Account",
+      "description": "User accounts"
+    },
+    "/transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "Account transactions"
+    },
+    "/transferRules/{ruleId}": {
+      "schema": "TransferRule",
+      "description": "Automatic transfer rules"
+    }
+  }
+}

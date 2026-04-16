@@ -1,0 +1,6 @@
+{
+  "name": "Banka Takip",
+  "description": "Banka hesaplarınızı takip edin, harcamalarınızı analiz edin ve gelen paraları otomatik olarak yönlendirin.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
